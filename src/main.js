@@ -5,6 +5,7 @@ import { bestOf, submit } from './records.js';
 import { drawPoop } from './poops.js';
 import { Renderer } from './renderer.js';
 import { OPTIONS, select, selected } from './settings.js';
+import { play, SOUNDS, unlock } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
 const SCREENS = ['title', 'settings', 'paused', 'result'];
@@ -32,32 +33,37 @@ function applyDesign() {
   renderer.dress(background, selected('poop'));
 }
 
-const PREVIEWS = {
-  background: (ctx, option, w, h) => option.paint(ctx, w, h),
-  poop: (ctx, option, w, h) => drawPoop(ctx, option, w / 2, h / 2, h * 0.48),
-};
+function drawPreview(option, { width, height, draw }) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width * 2;
+  canvas.height = height * 2;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(2, 2);
+  draw(ctx, option, width, height);
+  return canvas;
+}
 
-// 見本つきの選択肢を並べる。選ぶとすぐに反映、保存する。
-function buildChoices(kind, width, height) {
+// 「あり」にしたときは、どんな音か分かるように鳴らしてみせる。
+async function trySound() {
+  await unlock();
+  play('circle');
+}
+
+// 選択肢を並べる。選ぶとすぐに保存して onSelect を呼ぶ。preview を渡すと見本もつく。
+function buildChoices(kind, onSelect, preview) {
   const choices = OPTIONS[kind].map((option) => {
     const label = document.createElement('label');
     const input = document.createElement('input');
-    const preview = document.createElement('canvas');
     const name = document.createElement('span');
     input.type = 'radio';
     input.name = kind;
     input.checked = option === selected(kind);
     input.addEventListener('change', () => {
       select(kind, option.id);
-      applyDesign();
+      onSelect();
     });
-    preview.width = width * 2;
-    preview.height = height * 2;
-    const ctx = preview.getContext('2d');
-    ctx.scale(2, 2);
-    PREVIEWS[kind](ctx, option, width, height);
     name.textContent = option.label;
-    label.append(input, preview, name);
+    label.append(input, ...(preview ? [drawPreview(option, preview)] : []), name);
     return label;
   });
   $(`${kind}-choices`).append(...choices);
@@ -136,7 +142,9 @@ function finish() {
   $('result-detail').textContent =
     `${Math.floor(elapsed)}秒  スワイプ${swiped}  長押し${defeated.center}  円${defeated.corners}`;
   setTimeout(() => {
-    if (game === finished) show('result');
+    if (game !== finished) return;
+    show('result');
+    play(isRecord ? 'record' : 'gameover');
   }, RESULT_DELAY);
 }
 
@@ -147,6 +155,7 @@ function perform(action) {
   if (target || action !== 'hold') renderer.shockwave(action);
   if (!target) return false;
   renderer.defeat(target);
+  play(action in SOUNDS ? action : 'swipe');
   updateHud();
   return true;
 }
@@ -181,6 +190,8 @@ canvas.addEventListener('touchstart', (event) => event.preventDefault(), { passi
 document.addEventListener('contextmenu', (event) => event.preventDefault());
 document.addEventListener('gesturestart', (event) => event.preventDefault());
 
+document.addEventListener('pointerup', unlock);
+document.addEventListener('click', unlock);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause();
 });
@@ -211,6 +222,7 @@ function frame(timestamp) {
     if (escaped.length > 0) {
       escaped.forEach((target) => renderer.escape(target));
       navigator.vibrate?.(80);
+      play('miss');
       updateHud();
     }
     if (game.over) finish();
@@ -220,8 +232,17 @@ function frame(timestamp) {
   requestAnimationFrame(frame);
 }
 
-buildChoices('background', 48, 72);
-buildChoices('poop', 72, 72);
+buildChoices('background', applyDesign, {
+  width: 48,
+  height: 72,
+  draw: (ctx, option, w, h) => option.paint(ctx, w, h),
+});
+buildChoices('poop', applyDesign, {
+  width: 72,
+  height: 72,
+  draw: (ctx, option, w, h) => drawPoop(ctx, option, w / 2, h / 2, h * 0.48),
+});
+buildChoices('sound', trySound);
 applyDesign();
 showTitle();
 requestAnimationFrame(frame);
