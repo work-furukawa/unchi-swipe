@@ -2,14 +2,16 @@ import { DIFFICULTIES, MAX_MISSES } from './config.js';
 import { Game } from './game.js';
 import { GestureTracker } from './gesture.js';
 import { bestOf, submit } from './records.js';
+import { drawPoop } from './poops.js';
 import { Renderer } from './renderer.js';
+import { OPTIONS, select, selected } from './settings.js';
 
 const $ = (id) => document.getElementById(id);
-const SCREENS = ['title', 'paused', 'result'];
+const SCREENS = ['title', 'settings', 'paused', 'result'];
 const RESULT_DELAY = 700; // 最後の操作の勢いで結果画面のボタンを押さないための間
 
 const canvas = $('stage');
-const renderer = new Renderer(canvas);
+const renderer = new Renderer(canvas, $('backdrop'));
 const pointers = new Map(); // 両手の親指で同時に操作できるよう、指ごとに追跡する
 
 let game = null;
@@ -20,6 +22,45 @@ const now = () => performance.now() / 1000;
 
 function show(screen) {
   for (const id of SCREENS) $(id).hidden = id !== screen;
+}
+
+// 選択中のデザインを画面全体に反映する。
+function applyDesign() {
+  const background = selected('background');
+  document.body.style.setProperty('--on-background', background.ink);
+  document.querySelector('meta[name="theme-color"]').content = background.bar;
+  renderer.dress(background, selected('poop'));
+}
+
+const PREVIEWS = {
+  background: (ctx, option, w, h) => option.paint(ctx, w, h),
+  poop: (ctx, option, w, h) => drawPoop(ctx, option, w / 2, h / 2, h * 0.48),
+};
+
+// 見本つきの選択肢を並べる。選ぶとすぐに反映、保存する。
+function buildChoices(kind, width, height) {
+  const choices = OPTIONS[kind].map((option) => {
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    const preview = document.createElement('canvas');
+    const name = document.createElement('span');
+    input.type = 'radio';
+    input.name = kind;
+    input.checked = option === selected(kind);
+    input.addEventListener('change', () => {
+      select(kind, option.id);
+      applyDesign();
+    });
+    preview.width = width * 2;
+    preview.height = height * 2;
+    const ctx = preview.getContext('2d');
+    ctx.scale(2, 2);
+    PREVIEWS[kind](ctx, option, width, height);
+    name.textContent = option.label;
+    label.append(input, preview, name);
+    return label;
+  });
+  $(`${kind}-choices`).append(...choices);
 }
 
 function showTitle() {
@@ -148,6 +189,8 @@ $('resume').addEventListener('click', resume);
 $('quit').addEventListener('click', showTitle);
 $('retry').addEventListener('click', () => start(game.difficulty));
 $('back').addEventListener('click', showTitle);
+$('open-settings').addEventListener('click', () => show('settings'));
+$('close-settings').addEventListener('click', showTitle);
 
 function frame(timestamp) {
   // 処理落ちしたときに一気に時間が進んでミスになるのを防ぐ
@@ -177,5 +220,8 @@ function frame(timestamp) {
   requestAnimationFrame(frame);
 }
 
+buildChoices('background', 48, 72);
+buildChoices('poop', 72, 72);
+applyDesign();
 showTitle();
 requestAnimationFrame(frame);

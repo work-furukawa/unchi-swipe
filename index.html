@@ -11,6 +11,7 @@
 <script type="module" src="src/main.js"></script>
 </head>
 <body>
+<canvas id="backdrop"></canvas>
 <canvas id="stage"></canvas>
 
 <header id="hud" hidden>
@@ -20,6 +21,7 @@
 </header>
 
 <main id="title" class="screen">
+  <button id="open-settings" type="button">設定</button>
   <h1>うんち<br>スワイプ</h1>
   <dl class="howto">
     <div><dt>上下左右</dt><dd>スワイプ</dd></div>
@@ -30,6 +32,22 @@
     <div id="levels" class="paper"></div>
   </div>
 </main>
+
+<section id="settings" class="screen" hidden>
+  <div class="roll">
+    <div class="paper">
+      <fieldset class="sheet choices">
+        <legend>背景</legend>
+        <div id="background-choices"></div>
+      </fieldset>
+      <fieldset class="sheet choices">
+        <legend>うんち</legend>
+        <div id="poop-choices"></div>
+      </fieldset>
+      <button id="close-settings" class="sheet" type="button">もどる</button>
+    </div>
+  </div>
+</section>
 
 <section id="paused" class="screen" hidden>
   <div class="roll">
