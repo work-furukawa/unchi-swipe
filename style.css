@@ -162,7 +162,8 @@ button:focus-visible { outline: 4px solid var(--water); outline-offset: -4px; }
 .choices legend { float: left; width: 100%; margin-bottom: 10px; font-size: 17px; text-align: center; }
 .choices > div { display: grid; gap: 10px; width: 100%; }
 #background-choices { grid-template-columns: repeat(5, 1fr); }
-#poop-choices { grid-template-columns: repeat(2, 1fr); }
+#poop-choices, #sound-choices { grid-template-columns: repeat(2, 1fr); }
+#sound-choices label { padding-block: 12px; font-size: 16px; }
 .choices label {
   display: flex;
   flex-direction: column;

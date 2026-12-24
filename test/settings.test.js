@@ -19,6 +19,7 @@ test('最初は今までのデザインになる', async () => {
   const { selected } = await open();
   assert.equal(selected('background').id, 'toilet');
   assert.equal(selected('poop').id, 'normal');
+  assert.equal(selected('sound').id, 'on');
 });
 
 test('選んだデザインは開き直しても残る', async () => {

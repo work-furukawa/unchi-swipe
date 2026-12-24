@@ -19,6 +19,8 @@ npm start
 
 背景は `src/backgrounds.js` の `BACKGROUNDS`、うんちは `src/poops.js` の `POOPS` に追加すると、設定画面にも並ぶ。
 
+効果音は `src/sound.js` の `SOUNDS` で、高さや長さを変えられる。
+
 ## テスト
 
 ```sh
