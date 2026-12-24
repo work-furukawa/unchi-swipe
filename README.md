@@ -4,12 +4,18 @@
 
 ## 遊ぶ
 
+https://work-furukawa.github.io/unchi-swipe/
+
+`main` に取り込むと、テストに通ったものが自動で公開される。
+
+### 手元で動かす
+
 ```sh
 npm start
 ```
 
 パソコンでは http://localhost:8000 を開く。スマホでは、同じ Wi-Fi につないで `http://<パソコンのIPアドレス>:8000` を開く。
-ビルドは不要で、`index.html`、`style.css`、`src/` を静的ホスティングに置けば公開できる。
+ビルドは不要。
 
 ## 調整する
 
