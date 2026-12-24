@@ -1,7 +1,7 @@
 import { OUTER_SIZE, TARGETS } from './config.js';
+import { drawPoop } from './poops.js';
 
 const INK = '#123b46';
-const WATER = '#1668d6';
 const ALERT = '#d3222a';
 const HINTS = { center: '長押し', corners: 'ぐるっと円を描く' };
 const VECTORS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
@@ -10,12 +10,19 @@ const FONT = '900 1px "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", sans-
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 export class Renderer {
-  constructor(canvas) {
+  constructor(canvas, backdrop) {
     this.canvas = canvas;
+    this.backdrop = backdrop;
     this.ctx = canvas.getContext('2d');
     this.effects = [];
-    this.resize();
     addEventListener('resize', () => this.resize());
+  }
+
+  // 背景とうんちのデザインを切り替える。最初に描く前に必ず呼ぶ。
+  dress(background, design) {
+    this.background = background;
+    this.design = design;
+    this.resize();
   }
 
   resize() {
@@ -25,6 +32,13 @@ export class Renderer {
     this.canvas.width = this.width * ratio;
     this.canvas.height = this.height * ratio;
     this.ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+
+    // 背景は動かないので、大きさかデザインが変わったときだけ描く
+    this.backdrop.width = this.canvas.width;
+    this.backdrop.height = this.canvas.height;
+    const backdrop = this.backdrop.getContext('2d');
+    backdrop.scale(ratio, ratio);
+    this.background.paint(backdrop, this.width, this.height);
 
     const top = document.getElementById('hud').offsetHeight || 64;
     const fieldHeight = this.height - top;
@@ -65,7 +79,7 @@ export class Renderer {
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate(Math.atan2(vy, vx));
-        ctx.strokeStyle = WATER;
+        ctx.strokeStyle = this.background.wave;
         ctx.lineCap = 'round';
         [0, 0.16, 0.32].forEach((lag, i) => {
           const travelled = k - lag;
@@ -84,7 +98,7 @@ export class Renderer {
     const reach = action === 'circle' ? Math.hypot(...this.reach) + radius : radius * 2.6;
     this.addEffect(action === 'circle' ? 0.42 : 0.28, (k) => {
       ctx.globalAlpha = 1 - k * k;
-      ctx.strokeStyle = WATER;
+      ctx.strokeStyle = this.background.wave;
       ctx.lineWidth = radius * 0.5 * (1 - k * 0.6);
       for (const scale of [1, 0.72]) {
         ctx.beginPath();
@@ -176,9 +190,9 @@ export class Renderer {
     const shake = urgent && !reducedMotion.matches ? Math.sin(target.age * 60) * radius * 0.06 : 0;
 
     for (const [x, y] of this.positions(target.type)) {
-      ctx.fillStyle = 'rgba(255, 254, 249, 0.75)';
+      ctx.fillStyle = 'rgba(255, 254, 249, 0.85)';
       ctx.beginPath();
-      ctx.arc(x, y, radius * 1.2 * appear, 0, Math.PI * 2);
+      ctx.arc(x, y, radius * 1.3 * appear, 0, Math.PI * 2);
       ctx.fill();
       // 外周の輪が減りきると逃げられる
       ctx.strokeStyle = urgent ? ALERT : INK;
@@ -191,7 +205,7 @@ export class Renderer {
 
     const [cx, cy] = this.center;
     if (target.type === 'center' && holdProgress > 0) {
-      ctx.strokeStyle = WATER;
+      ctx.strokeStyle = this.background.wave;
       ctx.lineWidth = radius * 0.3;
       ctx.beginPath();
       ctx.arc(cx, cy, radius * 1.65, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * holdProgress);
@@ -217,60 +231,7 @@ export class Renderer {
     ctx.fillText(string, x, y);
   }
 
-  poop(x, y, r, mood, rotation = 0) {
-    const { ctx } = this;
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(rotation);
-    ctx.scale(r, r);
-
-    // 下から3段と、くるっと曲がった先端
-    const layers = [
-      [0.45, 0.82, 0.33, '#7a4520'],
-      [0.05, 0.6, 0.3, '#8b5428'],
-      [-0.33, 0.37, 0.26, '#9c6234'],
-    ];
-    ctx.fillStyle = '#9c6234';
-    ctx.beginPath();
-    ctx.moveTo(-0.3, -0.38);
-    ctx.quadraticCurveTo(-0.12, -0.62, 0.02, -0.92);
-    ctx.quadraticCurveTo(0.42, -0.72, 0.32, -0.36);
-    ctx.fill();
-    for (const [cy, rx, ry, color] of layers.reverse()) {
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.ellipse(0, cy, rx, ry, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    ctx.lineCap = 'round';
-    ctx.lineWidth = 0.08;
-    for (const side of [-1, 1]) {
-      const ex = side * 0.25;
-      if (mood === 'dizzy') {
-        ctx.strokeStyle = '#fff';
-        ctx.beginPath();
-        ctx.moveTo(ex - 0.11, -0.08);
-        ctx.lineTo(ex + 0.11, 0.14);
-        ctx.moveTo(ex + 0.11, -0.08);
-        ctx.lineTo(ex - 0.11, 0.14);
-        ctx.stroke();
-        continue;
-      }
-      ctx.fillStyle = '#fff';
-      ctx.beginPath();
-      ctx.ellipse(ex, 0.02, 0.16, 0.19, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#231208';
-      ctx.beginPath();
-      ctx.arc(ex, 0.05, 0.08, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.fillStyle = '#fff';
-    ctx.beginPath();
-    if (mood === 'dizzy') ctx.ellipse(0, 0.45, 0.1, 0.12, 0, 0, Math.PI * 2);
-    else ctx.arc(0, 0.36, mood === 'laugh' ? 0.3 : 0.18, 0, Math.PI);
-    ctx.fill();
-    ctx.restore();
+  poop(x, y, r, mood, rotation) {
+    drawPoop(this.ctx, this.design, x, y, r, mood, rotation);
   }
 }

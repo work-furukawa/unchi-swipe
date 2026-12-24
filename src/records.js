@@ -1,14 +1,7 @@
+import { read, write } from './storage.js';
+
 const KEY = 'unchi-swipe:best';
-
-function load() {
-  try {
-    return JSON.parse(localStorage.getItem(KEY)) ?? {};
-  } catch {
-    return {}; // 保存できない環境や壊れたデータでも遊べるようにする
-  }
-}
-
-const records = load();
+const records = read(KEY);
 
 export function bestOf(id) {
   return records[id] ?? 0;
@@ -18,10 +11,6 @@ export function bestOf(id) {
 export function submit(id, score) {
   if (score <= bestOf(id)) return false;
   records[id] = score;
-  try {
-    localStorage.setItem(KEY, JSON.stringify(records));
-  } catch {
-    // プライベートブラウズなど。ページを閉じるまでの間だけ記録が残る。
-  }
+  write(KEY, records);
   return true;
 }

@@ -15,6 +15,10 @@ npm start
 
 速さ、難易度、得点、出現率、操作の判定は、すべて `src/config.js` にある。
 
+## デザインを増やす
+
+背景は `src/backgrounds.js` の `BACKGROUNDS`、うんちは `src/poops.js` の `POOPS` に追加すると、設定画面にも並ぶ。
+
 ## テスト
 
 ```sh
