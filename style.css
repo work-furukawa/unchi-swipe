@@ -95,13 +95,16 @@ small { margin-left: 2px; font-size: 16px; }
   padding: calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));
 }
 
+.title { display: flex; align-items: center; gap: 0.16em; font-size: clamp(44px, 14.5vw, 72px); }
+.logo { flex: none; width: auto; height: 2.7em; pointer-events: none; }
 h1 {
-  font-size: clamp(52px, 18vw, 84px);
+  font-size: 1em;
   font-weight: 900;
   line-height: 1.02;
   letter-spacing: -0.04em;
   color: #7a4520;
-  -webkit-text-stroke: 14px var(--paper);
+  white-space: nowrap;
+  -webkit-text-stroke: 0.19em var(--paper);
   paint-order: stroke fill;
   text-align: center;
 }
@@ -186,5 +189,5 @@ button:focus-visible { outline: 4px solid var(--water); outline-offset: -4px; }
 @media (max-height: 620px) {
   .screen { gap: 14px; }
   .sheet { min-height: 48px; }
-  h1 { font-size: 46px; }
+  .title { font-size: 44px; }
 }
